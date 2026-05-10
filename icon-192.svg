@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="bg192" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16435A"/>
+      <stop offset="100%" stop-color="#2A7FA0"/>
+    </linearGradient>
+    <linearGradient id="doc192" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#ECF3F7"/>
+    </linearGradient>
+    <linearGradient id="badge192" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3DA8CC"/>
+      <stop offset="100%" stop-color="#1E5A70"/>
+    </linearGradient>
+    <clipPath id="clip192">
+      <rect width="100" height="100" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <rect width="100" height="100" rx="22" fill="url(#bg192)"/>
+
+  <g clip-path="url(#clip192)">
+    <!-- Document shadow -->
+    <rect x="18" y="14" width="52" height="67" rx="6" fill="rgba(0,0,0,0.20)"/>
+    <!-- Document body -->
+    <rect x="16" y="12" width="52" height="67" rx="6" fill="url(#doc192)"/>
+    <!-- Dog-ear fold -->
+    <polygon points="52,12 68,12 68,26" fill="#C8DCE8"/>
+    <polygon points="52,12 68,26 52,26" fill="#E8F2F7"/>
+
+    <!-- Header band on doc -->
+    <rect x="16" y="12" width="36" height="14" rx="6" fill="#2D7D9A"/>
+    <rect x="16" y="18" width="36" height="8" fill="#2D7D9A"/>
+    <rect x="22" y="15" width="22" height="4.5" rx="2.25" fill="rgba(255,255,255,0.9)"/>
+
+    <!-- Index lines -->
+    <!-- Line 1 with magnifier dot -->
+    <circle cx="24" cy="37" r="3.5" fill="#2D7D9A" opacity="0.7"/>
+    <rect x="31" y="34.5" width="28" height="4" rx="2" fill="#B0C8D4"/>
+    <!-- Line 2 -->
+    <circle cx="24" cy="47" r="3.5" fill="#DD6B20" opacity="0.7"/>
+    <rect x="31" y="44.5" width="22" height="4" rx="2" fill="#C4D8E2"/>
+    <!-- Line 3 -->
+    <circle cx="24" cy="57" r="3.5" fill="#38A169" opacity="0.7"/>
+    <rect x="31" y="54.5" width="25" height="4" rx="2" fill="#B0C8D4"/>
+    <!-- Line 4 -->
+    <circle cx="24" cy="67" r="3.5" fill="#2D7D9A" opacity="0.4"/>
+    <rect x="31" y="64.5" width="18" height="4" rx="2" fill="#D4E4EC"/>
+
+    <!-- Search badge (bottom-right) -->
+    <circle cx="74" cy="76" r="20" fill="rgba(0,0,0,0.18)"/>
+    <circle cx="74" cy="75" r="20" fill="url(#badge192)"/>
+    <circle cx="74" cy="75" r="20" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+    <!-- Magnifying glass -->
+    <circle cx="71" cy="71" r="7" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="76.5" y1="76.5" x2="83" y2="83" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+</svg>

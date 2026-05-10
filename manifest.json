@@ -1,0 +1,25 @@
+{
+  "name": "書類インデックス",
+  "short_name": "書類Index",
+  "description": "スキャンPDFのメタデータを管理するインデックスアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F0F4F8",
+  "theme_color": "#1E5A70",
+  "orientation": "landscape-primary",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

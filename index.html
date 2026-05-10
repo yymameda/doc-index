@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="書類Index">
+<meta name="theme-color" content="#1E5A70">
+<title>書類インデックス</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --primary: #2D7D9A;
+  --primary-dark: #1E5A70;
+  --primary-light: #3D9DBF;
+  --hdr-h: 60px;
+  --bg: #F0F4F8;
+  --card: #FFFFFF;
+  --text: #1A2B3C;
+  --muted: #6B7C8D;
+  --border: #DDE3E9;
+  --red: #E53E3E;
+  --orange: #DD6B20;
+  --green: #38A169;
+  --shadow: 0 2px 10px rgba(0,0,0,0.09);
+  --r: 12px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
+  overflow:hidden;
+}
+
+/* ── GLOBAL HEADER ── */
+#glb-header{
+  flex-shrink:0;height:var(--hdr-h);background:var(--bg);z-index:100;
+  display:flex;align-items:center;gap:10px;
+  padding:0 12px 0 14px;border-bottom:1px solid var(--border);
+}
+#glb-search-wrap{
+  flex:1;display:flex;align-items:center;gap:8px;
+  background:var(--card);border:2px solid transparent;
+  border-radius:14px;padding:0 12px;height:44px;
+  box-shadow:var(--shadow);transition:border-color .2s;
+}
+#glb-search-wrap:focus-within{border-color:var(--primary);}
+#glb-search-icon{font-size:19px;opacity:.5;flex-shrink:0;pointer-events:none;}
+#search-input{
+  flex:1;border:none;background:transparent;outline:none;
+  font-size:16px;font-family:inherit;color:var(--text);min-width:0;padding:0;
+}
+#search-input::placeholder{color:#bbb;}
+#search-clear-btn{
+  display:none;border:none;background:transparent;
+  font-size:18px;font-weight:700;cursor:pointer;
+  color:#999;padding:2px 0;flex-shrink:0;line-height:1;
+}
+#settings-btn{
+  width:44px;height:44px;min-width:44px;border:none;background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:22px;border-radius:11px;
+  flex-shrink:0;transition:background .15s;
+}
+#settings-btn:active{background:rgba(0,0,0,.06);}
+
+/* ── MAIN ── */
+#main{flex:1;overflow:hidden;position:relative;min-height:0;display:flex;flex-direction:column;}
+
+/* ── TOP AREA ── */
+#top-area{
+  flex-shrink:0;padding:10px 14px 8px;
+  background:var(--bg);border-bottom:1px solid var(--border);
+}
+
+/* ── DOC GRID ── */
+#doc-grid{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:10px 12px calc(20px + var(--safe-bottom));
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  align-content:start;
+}
+
+/* ── QUICK REGISTER ── */
+.qc-btn{
+  width:100%;padding:14px;border:2px dashed var(--border);border-radius:var(--r);
+  background:var(--card);color:var(--primary);cursor:pointer;font-family:inherit;
+  font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-bottom:10px;transition:background .15s,border-color .15s;
+  box-shadow:var(--shadow);
+}
+.qc-btn:active{background:#EEF6FA;border-color:var(--primary);}
+
+/* ── MINI STATS ── */
+.mini-stats{display:flex;gap:8px;}
+.mini-stat{flex:1;background:var(--card);border-radius:10px;padding:10px 8px;
+  box-shadow:var(--shadow);text-align:center;}
+.mini-stat-num{font-size:26px;font-weight:800;color:var(--primary);line-height:1;}
+.mini-stat-num.red{color:var(--red);}
+.mini-stat-label{font-size:10px;color:var(--muted);margin-top:3px;font-weight:600;}
+
+/* ── DOC CARD ── */
+.doc-item{
+  background:var(--card);border-radius:var(--r);padding:13px 14px;
+  box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:6px;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  border-left:4px solid transparent;
+}
+.doc-item:active{transform:scale(.985);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.doc-item.imp-高{border-left-color:var(--red);}
+.doc-item.imp-中{border-left-color:var(--orange);}
+.doc-item.imp-低{border-left-color:var(--green);}
+
+.doc-title{
+  font-size:14px;font-weight:700;color:var(--text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  line-height:1.3;
+}
+.doc-meta-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+.doc-date{font-size:11px;color:var(--muted);font-weight:600;}
+.doc-keywords{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;}
+.kw-tag{
+  font-size:10px;background:#EEF6FA;color:var(--primary);
+  border-radius:20px;padding:2px 7px;font-weight:600;
+}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+.b-cat{background:#E0F2FE;color:#0C4A6E;}
+.b-action{background:#FEE2E2;color:#991B1B;}
+.b-imp-高{background:#FEE2E2;color:#9B1C1C;}
+.b-imp-中{background:#FEF3C7;color:#78350F;}
+.b-imp-低{background:#DCFCE7;color:#14532D;}
+
+/* ── SEARCH OVERLAY ── */
+#search-overlay{
+  display:none;position:fixed;
+  left:0;right:0;bottom:0;
+  background:var(--bg);z-index:400;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:12px 14px calc(32px + var(--safe-bottom)) 14px;
+  border-top:2px solid var(--primary);
+}
+#search-overlay.open{display:block;}
+#search-count-bar{
+  font-size:13px;font-weight:700;color:var(--primary);
+  background:var(--card);border-radius:9px;padding:7px 14px;
+  margin-bottom:12px;box-shadow:var(--shadow);
+}
+#search-results{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+
+/* ── MODAL ── */
+#modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(15,30,45,.55);z-index:500;
+  align-items:flex-end;justify-content:center;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+}
+#modal-overlay.open{display:flex;}
+#modal{
+  background:#fff;border-radius:22px 22px 0 0;
+  width:100%;max-width:700px;
+  max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:20px 22px calc(28px + var(--safe-bottom)) 22px;
+  animation:slideUp .28s cubic-bezier(.2,.8,.4,1);
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:38px;height:4px;background:#DDE3E9;border-radius:2px;margin:0 auto 18px;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-size:17px;font-weight:800;}
+.modal-x{
+  width:30px;height:30px;border:none;background:#EEF2F7;border-radius:50%;
+  font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);
+}
+
+/* ── FORM ── */
+.form-group{margin-bottom:15px;}
+label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:.3px;}
+input[type=text],input[type=date],select,textarea{
+  width:100%;padding:12px 14px;
+  border:2px solid var(--border);border-radius:10px;
+  font-size:15px;font-family:inherit;color:var(--text);background:#fff;
+  outline:none;transition:border-color .2s;
+  -webkit-appearance:none;appearance:none;
+}
+input[type=date]{-webkit-appearance:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);}
+textarea{min-height:80px;resize:vertical;line-height:1.5;}
+.sel-wrap{position:relative;}
+.sel-wrap::after{
+  content:'▾';position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  color:var(--muted);pointer-events:none;font-size:13px;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:13px 20px;border:none;border-radius:11px;
+  font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+}
+.btn:active{opacity:.82;transform:scale(.97);}
+.btn-p{background:linear-gradient(135deg,#2D7D9A,#1E5A70);color:#fff;box-shadow:0 3px 12px rgba(30,90,112,.35);}
+.btn-s{background:#E8EDF2;color:var(--text);}
+.btn-d{background:#FEE2E2;color:#991B1B;}
+.btn-g{background:#DCFCE7;color:#14532D;}
+.btn-w{width:100%;margin-bottom:10px;}
+.modal-acts{display:flex;gap:10px;margin-top:18px;}
+
+/* ── DETAIL ROWS ── */
+.d-row{display:flex;justify-content:space-between;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);}
+.d-row:last-child{border-bottom:none;}
+.d-lbl{font-size:13px;color:var(--muted);font-weight:600;flex-shrink:0;margin-right:12px;}
+.d-val{font-size:14px;color:var(--text);text-align:right;max-width:68%;word-break:break-word;}
+.d-memo{font-size:14px;color:var(--text);line-height:1.6;margin-top:6px;padding:10px;background:#F8FAFC;border-radius:8px;white-space:pre-wrap;}
+
+/* ── SETTINGS PANEL ── */
+#settings-panel{
+  display:none;position:fixed;inset:0;
+  background:rgba(15,30,45,.55);z-index:500;
+  align-items:flex-end;justify-content:center;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+}
+#settings-panel.open{display:flex;}
+#settings-sheet{
+  background:#fff;border-radius:22px 22px 0 0;
+  width:100%;max-width:700px;
+  max-height:70vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:20px 22px calc(28px + var(--safe-bottom)) 22px;
+  animation:slideUp .28s cubic-bezier(.2,.8,.4,1);
+}
+.bk-sec{margin-bottom:24px;}
+.bk-sec h3{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.file-input-wrap{position:relative;overflow:hidden;}
+.file-input-wrap input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:100px;}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:52px 20px;color:var(--muted);grid-column:1/-1;}
+.empty .ei{font-size:52px;margin-bottom:12px;}
+.empty p{font-size:15px;line-height:1.6;}
+
+/* ── TOAST ── */
+#toast-cont{
+  position:fixed;bottom:calc(24px + var(--safe-bottom));left:50%;
+  transform:translateX(-50%);z-index:900;
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;
+}
+.toast{
+  background:#1A2B3C;color:#fff;padding:11px 22px;border-radius:24px;
+  font-size:14px;font-weight:600;white-space:nowrap;
+  animation:tIn .28s ease,tOut .28s ease 2.2s forwards;
+  box-shadow:0 4px 18px rgba(0,0,0,.22);
+}
+.toast.ok{background:#14532D;}
+.toast.err{background:#991B1B;}
+@keyframes tIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-8px) scale(.9)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#CBD5E0;border-radius:4px;}
+
+/* ── LANDSCAPE ── */
+@media (orientation: landscape) {
+  #doc-grid { grid-template-columns: 1fr 1fr 1fr; }
+  #search-results { grid-template-columns: 1fr 1fr 1fr; }
+  #top-area { padding: 8px 14px 6px; }
+}
+</style>
+</head>
+<body>
+
+<!-- GLOBAL HEADER -->
+<header id="glb-header">
+  <div id="glb-search-wrap">
+    <span id="glb-search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="タイトル・キーワード・カテゴリを検索..."
+      autocorrect="off" autocapitalize="none" autocomplete="off"
+      oninput="onSearchInput()" onfocus="openSearchOverlay()" >
+    <button id="search-clear-btn" onclick="clearSearch()" aria-label="クリア">✕</button>
+  </div>
+  <button id="settings-btn" onclick="openSettings()" aria-label="設定">⚙️</button>
+</header>
+
+<!-- MAIN -->
+<main id="main">
+  <!-- TOP AREA -->
+  <div id="top-area">
+    <button class="qc-btn" onclick="openRegisterModal()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      資料を登録
+    </button>
+    <div class="mini-stats">
+      <div class="mini-stat">
+        <div class="mini-stat-num" id="stat-total">0</div>
+        <div class="mini-stat-label">総件数</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-num" id="stat-month">0</div>
+        <div class="mini-stat-label">今月</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-num red" id="stat-action">0</div>
+        <div class="mini-stat-label">要対応</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOC GRID -->
+  <div id="doc-grid"></div>
+</main>
+
+<!-- SEARCH OVERLAY -->
+<div id="search-overlay">
+  <div id="search-count-bar"></div>
+  <div id="search-results"></div>
+</div>
+
+<!-- REGISTER / EDIT MODAL -->
+<div id="modal-overlay" onclick="onOverlayClick(event)">
+  <div id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="modal-title">資料を登録</div>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="fl">タイトル <span style="color:var(--red)">*</span></label>
+      <input type="text" id="f-title" placeholder="例：5年1組 家庭学習だより">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="fl">日付 <span style="color:var(--red)">*</span></label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="form-group">
+        <label class="fl">カテゴリ</label>
+        <div class="sel-wrap">
+          <select id="f-category">
+            <option value="職員会議">職員会議</option>
+            <option value="学年">学年</option>
+            <option value="生活指導">生活指導</option>
+            <option value="体育">体育</option>
+            <option value="研修">研修</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="fl">重要度</label>
+        <div class="sel-wrap">
+          <select id="f-importance">
+            <option value="高">🔴 高</option>
+            <option value="中" selected>🟡 中</option>
+            <option value="低">🟢 低</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="fl">保存期限</label>
+        <div class="sel-wrap">
+          <select id="f-retention">
+            <option value="今年度">今年度</option>
+            <option value="3年">3年</option>
+            <option value="永久">永久</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="fl">キーワード（カンマ区切り）</label>
+      <input type="text" id="f-keywords" placeholder="例：家庭学習, 宿題, 保護者向け">
+    </div>
+    <div class="form-group">
+      <label class="fl">要約</label>
+      <textarea id="f-summary" placeholder="Claudeが解析した内容の要約など…"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="fl">アクション（対応が必要な場合）</label>
+      <textarea id="f-action" placeholder="例：〇〇先生に転送・締め切りまでに回覧" oninput="onActionInput()"></textarea>
+    </div>
+    <div class="form-row" id="action-deadline-row" style="display:none;">
+      <div class="form-group">
+        <label class="fl">アクション締め切り</label>
+        <input type="date" id="f-action-deadline">
+      </div>
+      <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:15px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:700;color:var(--text);">
+          <input type="checkbox" id="f-needs-action" style="width:18px;height:18px;accent-color:var(--red);">
+          要対応フラグ
+        </label>
+      </div>
+    </div>
+    <input type="hidden" id="f-edit-id">
+    <button class="btn btn-p btn-w" onclick="saveDoc()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      保存する
+    </button>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="detail-overlay" onclick="onDetailOverlayClick(event)">
+  <style>
+    #detail-overlay{
+      display:none;position:fixed;inset:0;
+      background:rgba(15,30,45,.55);z-index:500;
+      align-items:flex-end;justify-content:center;
+      -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    }
+    #detail-overlay.open{display:flex;}
+    #detail-sheet{
+      background:#fff;border-radius:22px 22px 0 0;
+      width:100%;max-width:700px;
+      max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding:20px 22px calc(28px + var(--safe-bottom)) 22px;
+      animation:slideUp .28s cubic-bezier(.2,.8,.4,1);
+    }
+  </style>
+  <div id="detail-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title" id="detail-title">書類詳細</div>
+      <button class="modal-x" onclick="closeDetail()">✕</button>
+    </div>
+    <div id="detail-body"></div>
+    <div class="modal-acts" id="detail-acts"></div>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div id="settings-panel" onclick="onSettingsOverlayClick(event)">
+  <div id="settings-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title">設定・データ管理</div>
+      <button class="modal-x" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="bk-sec">
+      <h3>データエクスポート</h3>
+      <button class="btn btn-s btn-w" onclick="exportData()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        JSONでエクスポート
+      </button>
+    </div>
+    <div class="bk-sec">
+      <h3>データインポート</h3>
+      <div class="file-input-wrap">
+        <button class="btn btn-s btn-w">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          JSONからインポート
+        </button>
+        <input type="file" accept=".json" onchange="importData(event)">
+      </div>
+    </div>
+    <div class="bk-sec">
+      <h3>データ削除</h3>
+      <button class="btn btn-d btn-w" onclick="clearAllData()">すべての書類を削除</button>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;">
+      書類インデックス v1.0.0 — データはローカルに保存されます
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-cont"></div>
+
+<script>
+const STORAGE_KEY = 'doc-index-v1';
+let docs = [];
+let detailDocId = null;
+
+// ── STORAGE ──
+function load() {
+  try { docs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { docs = []; }
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
+}
+
+// ── RENDER ──
+function renderGrid(list, container) {
+  if (!list.length) {
+    container.innerHTML = '<div class="empty"><div class="ei">📂</div><p>書類がありません<br>「資料を登録」から追加してください</p></div>';
+    return;
+  }
+  container.innerHTML = list.map(docCard).join('');
+}
+
+function docCard(d) {
+  const kws = (d.keywords || []).slice(0, 3).map(k =>
+    `<span class="kw-tag">${esc(k)}</span>`).join('');
+  const actionBadge = d.needsAction
+    ? `<span class="badge b-action">要対応</span>` : '';
+  const catBadge = `<span class="badge b-cat">${esc(d.category)}</span>`;
+  const dateStr = d.date ? formatDate(d.date) : '';
+  return `<div class="doc-item imp-${d.importance}" onclick="openDetail('${d.id}')">
+    <div class="doc-title">${esc(d.title)}</div>
+    <div class="doc-meta-row">${catBadge}${actionBadge}</div>
+    <div class="doc-date">${dateStr}</div>
+    ${kws ? `<div class="doc-keywords">${kws}</div>` : ''}
+  </div>`;
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function updateStats() {
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  document.getElementById('stat-total').textContent = docs.length;
+  document.getElementById('stat-month').textContent = docs.filter(d => d.date && d.date.startsWith(ym)).length;
+  document.getElementById('stat-action').textContent = docs.filter(d => d.needsAction).length;
+}
+
+function refresh() {
+  load();
+  renderGrid(docs, document.getElementById('doc-grid'));
+  updateStats();
+}
+
+// ── SEARCH ──
+function onSearchInput() {
+  const q = document.getElementById('search-input').value.trim();
+  document.getElementById('search-clear-btn').style.display = q ? 'block' : 'none';
+  if (!q) { closeSearchOverlay(); return; }
+  openSearchOverlay();
+  const results = search(q);
+  const cnt = document.getElementById('search-count-bar');
+  cnt.textContent = `${results.length} 件ヒット`;
+  renderGrid(results, document.getElementById('search-results'));
+}
+
+function search(q) {
+  const lower = q.toLowerCase();
+  return docs.filter(d =>
+    (d.title || '').toLowerCase().includes(lower) ||
+    (d.summary || '').toLowerCase().includes(lower) ||
+    (d.category || '').toLowerCase().includes(lower) ||
+    (d.keywords || []).some(k => k.toLowerCase().includes(lower)) ||
+    (d.action || '').toLowerCase().includes(lower)
+  );
+}
+
+function openSearchOverlay() {
+  const overlay = document.getElementById('search-overlay');
+  const hdrH = document.getElementById('glb-header').offsetHeight;
+  overlay.style.top = hdrH + 'px';
+  overlay.classList.add('open');
+}
+
+function closeSearchOverlay() {
+  document.getElementById('search-overlay').classList.remove('open');
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-clear-btn').style.display = 'none';
+  closeSearchOverlay();
+  document.getElementById('search-input').blur();
+}
+
+// ── REGISTER MODAL ──
+function openRegisterModal(editId) {
+  const isEdit = !!editId;
+  document.getElementById('modal-title').textContent = isEdit ? '資料を編集' : '資料を登録';
+  document.getElementById('f-edit-id').value = editId || '';
+  if (isEdit) {
+    const d = docs.find(x => x.id === editId);
+    if (!d) return;
+    document.getElementById('f-title').value = d.title || '';
+    document.getElementById('f-date').value = d.date || '';
+    document.getElementById('f-category').value = d.category || '職員会議';
+    document.getElementById('f-importance').value = d.importance || '中';
+    document.getElementById('f-retention').value = d.retention || '今年度';
+    document.getElementById('f-keywords').value = (d.keywords || []).join(', ');
+    document.getElementById('f-summary').value = d.summary || '';
+    document.getElementById('f-action').value = d.action || '';
+    document.getElementById('f-action-deadline').value = d.actionDeadline || '';
+    document.getElementById('f-needs-action').checked = !!d.needsAction;
+    document.getElementById('action-deadline-row').style.display = d.action ? 'grid' : 'none';
+  } else {
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-date').value = todayIso();
+    document.getElementById('f-category').value = '職員会議';
+    document.getElementById('f-importance').value = '中';
+    document.getElementById('f-retention').value = '今年度';
+    document.getElementById('f-keywords').value = '';
+    document.getElementById('f-summary').value = '';
+    document.getElementById('f-action').value = '';
+    document.getElementById('f-action-deadline').value = '';
+    document.getElementById('f-needs-action').checked = false;
+    document.getElementById('action-deadline-row').style.display = 'none';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function onActionInput() {
+  const v = document.getElementById('f-action').value.trim();
+  const row = document.getElementById('action-deadline-row');
+  row.style.display = v ? 'grid' : 'none';
+  if (v) document.getElementById('f-needs-action').checked = true;
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function onOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function saveDoc() {
+  const title = document.getElementById('f-title').value.trim();
+  const date  = document.getElementById('f-date').value.trim();
+  if (!title) { toast('タイトルは必須です', 'err'); return; }
+  if (!date)  { toast('日付は必須です', 'err'); return; }
+
+  const editId = document.getElementById('f-edit-id').value;
+  const kws = document.getElementById('f-keywords').value
+    .split(',').map(s => s.trim()).filter(Boolean);
+  const action = document.getElementById('f-action').value.trim();
+
+  const doc = {
+    id: editId || uid(),
+    title,
+    date,
+    category: document.getElementById('f-category').value,
+    importance: document.getElementById('f-importance').value,
+    retention: document.getElementById('f-retention').value,
+    keywords: kws,
+    summary: document.getElementById('f-summary').value.trim(),
+    action,
+    actionDeadline: document.getElementById('f-action-deadline').value,
+    needsAction: action ? document.getElementById('f-needs-action').checked : false,
+    createdAt: editId ? (docs.find(x => x.id === editId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (editId) {
+    const idx = docs.findIndex(x => x.id === editId);
+    if (idx >= 0) docs[idx] = doc;
+  } else {
+    docs.unshift(doc);
+  }
+  save();
+  closeModal();
+  refresh();
+  toast(editId ? '更新しました' : '登録しました', 'ok');
+}
+
+// ── DETAIL ──
+function openDetail(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  detailDocId = id;
+  document.getElementById('detail-title').textContent = d.title;
+
+  const rows = [
+    ['日付', d.date ? formatDate(d.date) : '—'],
+    ['カテゴリ', d.category || '—'],
+    ['重要度', d.importance || '—'],
+    ['保存期限', d.retention || '—'],
+    ['キーワード', (d.keywords || []).join(', ') || '—'],
+  ];
+  if (d.action) {
+    rows.push(['アクション', d.action]);
+    if (d.actionDeadline) rows.push(['締め切り', formatDate(d.actionDeadline)]);
+    rows.push(['要対応', d.needsAction ? '✅ あり' : 'なし']);
+  }
+
+  const summaryBlock = d.summary
+    ? `<div class="d-memo">${esc(d.summary)}</div>` : '';
+
+  document.getElementById('detail-body').innerHTML =
+    rows.map(([l, v]) =>
+      `<div class="d-row"><span class="d-lbl">${esc(l)}</span><span class="d-val">${esc(v)}</span></div>`
+    ).join('') + summaryBlock;
+
+  const acts = document.getElementById('detail-acts');
+  const copyBtn = d.action
+    ? `<button class="btn btn-g" style="flex:1;" onclick="copyAction()">タスクをコピー</button>` : '';
+  acts.innerHTML = `
+    ${copyBtn}
+    <button class="btn btn-s" style="flex:1;" onclick="editDoc()">編集</button>
+    <button class="btn btn-d" style="flex:1;" onclick="deleteDoc()">削除</button>
+  `;
+
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detail-overlay').classList.remove('open');
+  detailDocId = null;
+}
+
+function onDetailOverlayClick(e) {
+  if (e.target === document.getElementById('detail-overlay')) closeDetail();
+}
+
+function copyAction() {
+  const d = docs.find(x => x.id === detailDocId);
+  if (!d || !d.action) return;
+  const text = d.actionDeadline
+    ? `【${d.title}】\n${d.action}\n締め切り: ${formatDate(d.actionDeadline)}`
+    : `【${d.title}】\n${d.action}`;
+  navigator.clipboard.writeText(text).then(() => toast('コピーしました', 'ok'));
+}
+
+function editDoc() {
+  const id = detailDocId;
+  closeDetail();
+  openRegisterModal(id);
+}
+
+function deleteDoc() {
+  if (!detailDocId) return;
+  if (!confirm('この書類を削除しますか？')) return;
+  docs = docs.filter(x => x.id !== detailDocId);
+  save();
+  closeDetail();
+  refresh();
+  toast('削除しました');
+}
+
+// ── SETTINGS ──
+function openSettings() {
+  document.getElementById('settings-panel').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settings-panel').classList.remove('open');
+}
+function onSettingsOverlayClick(e) {
+  if (e.target === document.getElementById('settings-panel')) closeSettings();
+}
+
+function exportData() {
+  const json = JSON.stringify(docs, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `doc-index-${todayIso()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('エクスポートしました', 'ok');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error();
+      const ids = new Set(docs.map(d => d.id));
+      let added = 0;
+      imported.forEach(d => { if (!ids.has(d.id)) { docs.push(d); added++; } });
+      save(); refresh();
+      toast(`${added} 件インポートしました`, 'ok');
+    } catch { toast('インポートに失敗しました', 'err'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('すべての書類を削除します。この操作は取り消せません。')) return;
+  docs = [];
+  save(); refresh();
+  closeSettings();
+  toast('すべて削除しました');
+}
+
+// ── UTILS ──
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  document.getElementById('toast-cont').appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+// ── PWA ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── INIT ──
+refresh();
+</script>
+</body>
+</html>
