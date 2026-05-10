@@ -276,6 +276,64 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
 .empty .ei{font-size:52px;margin-bottom:12px;}
 .empty p{font-size:15px;line-height:1.6;}
 
+/* ── HEADER: BACK BTN ── */
+#back-btn{
+  display:none;align-items:center;justify-content:center;gap:2px;
+  height:44px;padding:0 10px;border:none;background:transparent;
+  color:var(--primary);font-size:15px;font-weight:700;
+  cursor:pointer;border-radius:11px;flex-shrink:0;
+  transition:background .15s;font-family:inherit;white-space:nowrap;
+}
+#back-btn:active{background:rgba(45,125,154,.1);}
+/* ── HEADER: ACTION BADGE BTN ── */
+#action-badge-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:0 10px;height:44px;
+  border:none;background:transparent;
+  font-size:13px;font-weight:700;color:var(--text);
+  cursor:pointer;border-radius:11px;flex-shrink:0;
+  transition:background .15s;font-family:inherit;white-space:nowrap;
+}
+#action-badge-btn:active{background:rgba(0,0,0,.06);}
+#action-badge-btn.active-view{background:rgba(229,62,62,.1);color:var(--red);}
+.ab-count{
+  background:var(--red);color:#fff;
+  border-radius:20px;padding:1px 7px;font-size:11px;font-weight:800;
+  min-width:18px;text-align:center;line-height:1.6;
+}
+.ab-count.zero{background:#CBD5E0;}
+/* ── ACTION VIEW ── */
+#action-view{
+  display:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding:10px 14px calc(20px + var(--safe-bottom));
+}
+#action-view.active{display:block;}
+.action-card{
+  background:var(--card);border-radius:var(--r);padding:16px 16px 14px;
+  box-shadow:var(--shadow);margin-bottom:10px;
+  display:flex;flex-direction:column;gap:8px;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  border-left:4px solid transparent;animation:fadeIn .2s ease;
+}
+.action-card:active{transform:scale(.985);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.action-card.imp-高{border-left-color:var(--red);}
+.action-card.imp-中{border-left-color:var(--orange);}
+.action-card.imp-低{border-left-color:var(--green);}
+.ac-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.ac-title{font-size:15px;font-weight:700;color:var(--text);flex:1;line-height:1.4;}
+.ac-deadline{flex-shrink:0;text-align:right;}
+.ac-date{font-size:11px;color:var(--muted);font-weight:600;}
+.ac-days{font-size:13px;font-weight:800;margin-top:3px;}
+.days-red{color:var(--red);}
+.days-orange{color:var(--orange);}
+.days-green{color:var(--green);}
+.ac-action-text{
+  font-size:13px;color:var(--text);line-height:1.5;
+  background:#F8FAFC;border-radius:8px;padding:9px 11px;
+}
+.ac-meta-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+
 /* ── TOAST ── */
 #toast-cont{
   position:fixed;bottom:calc(24px + var(--safe-bottom));left:50%;
@@ -311,6 +369,7 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
 
 <!-- GLOBAL HEADER -->
 <header id="glb-header">
+  <button id="back-btn" onclick="closeActionView()" aria-label="一覧に戻る">‹ 一覧</button>
   <div id="glb-search-wrap">
     <span id="glb-search-icon">🔍</span>
     <input type="text" id="search-input" placeholder="タイトル・キーワード・カテゴリを検索..."
@@ -318,6 +377,10 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
       oninput="onSearchInput()" onfocus="openSearchOverlay()" >
     <button id="search-clear-btn" onclick="clearSearch()" aria-label="クリア">✕</button>
   </div>
+  <span id="hdr-view-title" style="display:none;flex:1;font-size:16px;font-weight:800;color:var(--text);padding-left:2px;">要対応一覧</span>
+  <button id="action-badge-btn" onclick="openActionView()" aria-label="要対応一覧">
+    要対応<span id="hdr-action-count" class="ab-count zero">0</span>
+  </button>
   <button id="settings-btn" onclick="openSettings()" aria-label="設定">⚙️</button>
 </header>
 
@@ -353,6 +416,9 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
 
   <!-- DOC GRID -->
   <div id="doc-grid"></div>
+
+  <!-- ACTION VIEW -->
+  <div id="action-view"></div>
 </main>
 
 <!-- SEARCH OVERLAY -->
@@ -585,15 +651,20 @@ function formatDate(iso) {
 function updateStats() {
   const now = new Date();
   const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const actionCount = docs.filter(d => d.needsAction).length;
   document.getElementById('stat-total').textContent = docs.length;
   document.getElementById('stat-month').textContent = docs.filter(d => d.date && d.date.startsWith(ym)).length;
-  document.getElementById('stat-action').textContent = docs.filter(d => d.needsAction).length;
+  document.getElementById('stat-action').textContent = actionCount;
+  const cntEl = document.getElementById('hdr-action-count');
+  cntEl.textContent = actionCount;
+  cntEl.className = 'ab-count' + (actionCount === 0 ? ' zero' : '');
 }
 
 function refresh() {
   load();
   renderGrid(docs, document.getElementById('doc-grid'));
   updateStats();
+  if (document.getElementById('action-view').classList.contains('active')) renderActionList();
 }
 
 // ── SEARCH ──
@@ -866,6 +937,77 @@ function saveFromJson() {
   closeJsonModal();
   refresh();
   toast(`${added} 件登録しました`, 'ok');
+}
+
+// ── ACTION VIEW ──
+function openActionView() {
+  document.getElementById('doc-grid').style.display = 'none';
+  document.getElementById('top-area').style.display = 'none';
+  document.getElementById('action-view').classList.add('active');
+  document.getElementById('back-btn').style.display = 'flex';
+  document.getElementById('glb-search-wrap').style.display = 'none';
+  document.getElementById('hdr-view-title').style.display = 'block';
+  document.getElementById('action-badge-btn').classList.add('active-view');
+  closeSearchOverlay();
+  renderActionList();
+}
+
+function closeActionView() {
+  document.getElementById('doc-grid').style.display = '';
+  document.getElementById('top-area').style.display = '';
+  document.getElementById('action-view').classList.remove('active');
+  document.getElementById('back-btn').style.display = 'none';
+  document.getElementById('glb-search-wrap').style.display = '';
+  document.getElementById('hdr-view-title').style.display = 'none';
+  document.getElementById('action-badge-btn').classList.remove('active-view');
+}
+
+function renderActionList() {
+  const list = docs
+    .filter(d => d.needsAction)
+    .sort((a, b) => {
+      if (!a.actionDeadline && !b.actionDeadline) return 0;
+      if (!a.actionDeadline) return 1;
+      if (!b.actionDeadline) return -1;
+      return a.actionDeadline.localeCompare(b.actionDeadline);
+    });
+  const container = document.getElementById('action-view');
+  if (!list.length) {
+    container.innerHTML = '<div class="empty" style="grid-column:unset"><div class="ei">✅</div><p>要対応の書類はありません</p></div>';
+    return;
+  }
+  container.innerHTML = list.map(actionCard).join('');
+}
+
+function actionCard(d) {
+  const { label, cls } = daysInfo(d.actionDeadline);
+  const deadlineHtml = d.actionDeadline
+    ? `<div class="ac-deadline">
+        <div class="ac-date">${formatDate(d.actionDeadline)}</div>
+        <div class="ac-days ${cls}">${label}</div>
+       </div>` : '';
+  const actionHtml = d.action
+    ? `<div class="ac-action-text">${esc(d.action)}</div>` : '';
+  const catBadge = `<span class="badge b-cat">${esc(d.category)}</span>`;
+  return `<div class="action-card imp-${d.importance}" onclick="openDetail('${d.id}')">
+    <div class="ac-top">
+      <div class="ac-title">${esc(d.title)}</div>
+      ${deadlineHtml}
+    </div>
+    <div class="ac-meta-row">${catBadge}</div>
+    ${actionHtml}
+  </div>`;
+}
+
+function daysInfo(iso) {
+  if (!iso) return { label: '締切なし', cls: 'days-green' };
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dl = new Date(iso + 'T00:00:00');
+  const diff = Math.round((dl - today) / 86400000);
+  if (diff < 0)  return { label: `${Math.abs(diff)}日超過`, cls: 'days-red' };
+  if (diff === 0) return { label: '今日', cls: 'days-red' };
+  if (diff <= 3)  return { label: `あと${diff}日`, cls: 'days-orange' };
+  return { label: `あと${diff}日`, cls: 'days-green' };
 }
 
 // ── SETTINGS ──
