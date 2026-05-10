@@ -87,14 +87,42 @@ body{
 }
 
 /* ── QUICK REGISTER ── */
+.qc-row{display:flex;gap:8px;margin-bottom:10px;}
 .qc-btn{
-  width:100%;padding:14px;border:2px dashed var(--border);border-radius:var(--r);
+  flex:1;padding:14px;border:2px dashed var(--border);border-radius:var(--r);
   background:var(--card);color:var(--primary);cursor:pointer;font-family:inherit;
   font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
-  margin-bottom:10px;transition:background .15s,border-color .15s;
+  transition:background .15s,border-color .15s;
   box-shadow:var(--shadow);
 }
 .qc-btn:active{background:#EEF6FA;border-color:var(--primary);}
+.qc-btn-json{color:#5B7FA6;border-color:#C8D8E8;}
+.qc-btn-json:active{background:#F0F4F8;border-color:#5B7FA6;}
+/* ── JSON MODAL ── */
+#json-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(15,30,45,.55);z-index:500;
+  align-items:flex-end;justify-content:center;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+}
+#json-overlay.open{display:flex;}
+#json-sheet{
+  background:#fff;border-radius:22px 22px 0 0;
+  width:100%;max-width:700px;
+  max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:20px 22px calc(28px + var(--safe-bottom)) 22px;
+  animation:slideUp .28s cubic-bezier(.2,.8,.4,1);
+}
+#json-input{
+  width:100%;min-height:200px;padding:14px;
+  border:2px solid var(--border);border-radius:10px;
+  font-size:13px;font-family:'Menlo','Monaco','Courier New',monospace;
+  color:var(--text);background:#F8FAFC;
+  outline:none;resize:vertical;line-height:1.6;
+  transition:border-color .2s;
+}
+#json-input:focus{border-color:var(--primary);background:#fff;}
+.json-hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px;padding:10px 12px;background:#F0F4F8;border-radius:8px;}
 
 /* ── MINI STATS ── */
 .mini-stats{display:flex;gap:8px;}
@@ -297,10 +325,16 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
 <main id="main">
   <!-- TOP AREA -->
   <div id="top-area">
-    <button class="qc-btn" onclick="openRegisterModal()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-      資料を登録
-    </button>
+    <div class="qc-row">
+      <button class="qc-btn" onclick="openRegisterModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        資料を登録
+      </button>
+      <button class="qc-btn qc-btn-json" onclick="openJsonModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        JSONで登録
+      </button>
+    </div>
     <div class="mini-stats">
       <div class="mini-stat">
         <div class="mini-stat-num" id="stat-total">0</div>
@@ -474,6 +508,30 @@ textarea{min-height:80px;resize:vertical;line-height:1.5;}
     <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px;">
       書類インデックス v1.0.0 — データはローカルに保存されます
     </div>
+  </div>
+</div>
+
+<!-- JSON PASTE MODAL -->
+<div id="json-overlay" onclick="onJsonOverlayClick(event)">
+  <div id="json-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr">
+      <div class="modal-title">JSONで登録</div>
+      <button class="modal-x" onclick="closeJsonModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="fl">ClaudeのJSON出力を貼り付け</label>
+      <textarea id="json-input" placeholder='{"title":"会議録","category":"職員会議","date":"20260510","importance":"高","keywords":["連絡","確認"],"summary":"...","action":"","needsAction":false}'></textarea>
+      <div class="json-hint">
+        対応キー: title / category / date(YYYYMMDD) / importance / retention / keywords / summary / action / actionDeadline / needsAction<br>
+        配列で貼ると複数件まとめて登録できます。
+      </div>
+    </div>
+    <button class="btn btn-p btn-w" onclick="saveFromJson()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      登録する
+    </button>
+    <button class="btn btn-s btn-w" onclick="closeJsonModal()">キャンセル</button>
   </div>
 </div>
 
@@ -740,6 +798,74 @@ function deleteDoc() {
   closeDetail();
   refresh();
   toast('削除しました');
+}
+
+// ── JSON MODAL ──
+function openJsonModal() {
+  document.getElementById('json-input').value = '';
+  document.getElementById('json-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('json-input').focus(), 100);
+}
+
+function closeJsonModal() {
+  document.getElementById('json-overlay').classList.remove('open');
+}
+
+function onJsonOverlayClick(e) {
+  if (e.target === document.getElementById('json-overlay')) closeJsonModal();
+}
+
+function parseJsonDate(raw) {
+  if (!raw) return todayIso();
+  const s = String(raw).replace(/-/g, '').replace(/\//g, '');
+  if (/^\d{8}$/.test(s)) return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw))) return String(raw);
+  return todayIso();
+}
+
+function saveFromJson() {
+  const raw = document.getElementById('json-input').value.trim();
+  if (!raw) { toast('JSONを貼り付けてください', 'err'); return; }
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { toast('JSONのパースに失敗しました', 'err'); return; }
+
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  if (!items.length) { toast('データが見つかりません', 'err'); return; }
+
+  let added = 0;
+  items.forEach((p, i) => {
+    const title = p.title || p.タイトル || '';
+    if (!title) return;
+    const action = p.action || p.アクション || '';
+    const kwRaw = p.keywords || p.キーワード;
+    const keywords = Array.isArray(kwRaw)
+      ? kwRaw.map(s => String(s).trim()).filter(Boolean)
+      : String(kwRaw || '').split(',').map(s => s.trim()).filter(Boolean);
+    const doc = {
+      id: String(Date.now() + i),
+      title,
+      date: parseJsonDate(p.date || p.日付),
+      category: p.category || p.カテゴリ || 'その他',
+      importance: p.importance || p.重要度 || '中',
+      retention: p.retention || p.保存期限 || '今年度',
+      keywords,
+      summary: p.summary || p.要約 || '',
+      action,
+      actionDeadline: p.actionDeadline || p.締め切り || '',
+      needsAction: p.needsAction ?? p.要対応 ?? !!action,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    docs.unshift(doc);
+    added++;
+  });
+
+  if (!added) { toast('タイトルがないためスキップしました', 'err'); return; }
+  save();
+  closeJsonModal();
+  refresh();
+  toast(`${added} 件登録しました`, 'ok');
 }
 
 // ── SETTINGS ──
